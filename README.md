@@ -1,6 +1,96 @@
 # Macos26Wifi-AirLink
-包含Intel,MTK以及将来更多wifi芯片的支持，基于MT7922AirLink
 
-本项目暂不开源，但免费使用，你可以在项目release中找最新版本使用。但是最新版本为开发中，可能存在bug，最新性能不一定优于旧版本。
+面向 **macOS 26 及以上系统** **(MACOS二十六)**的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）独立驱动合集，基于 [MT7922AirLink](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fangus666888%2FMT7922AirLink) 架构演进，目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek** 三大平台无线网卡，并将持续扩展更多 Wi-Fi 芯片支持。
 
-本项目仅依赖于linux主线中的wifi部分，在此致敬！
+所有驱动组件均为独立实现，**无需任何第三方框架、用户态守护进程或注入工具**，直接提供原生 macOS Wi-Fi 与隔空投送体验。
+
+> [!IMPORTANT]
+> **项目说明与版本提示**
+> - 本项目**暂不开源，免费使用**，请在仓库右侧的 [Releases](https://www.google.com/search?q=..%2F..%2Freleases) 中下载对应芯片的编译版 `.kext` 驱动。
+> - 本项目仍处于持续开发中，最新版本可能包含未知 Bug，且**最新版本的稳定性或性能不一定优于旧版本**，建议根据自己的网卡型号与实际测试效果选择合适版本；如遇问题欢迎通过 Issue 反馈。
+> - 本项目底层硬件与固件接口仅参考 Linux 主线内核中的 Wi-Fi 驱动部分，在此向 Linux 开源社区致敬！
+
+> [!WARNING]
+> **更新与替换驱动必读（防死锁 / 防 Panic）**
+> 本驱动内置固件加载逻辑。由于 macOS 下 EFI（FAT32）分区存在缓存机制问题，**替换或升级 `.kext` 时严禁直接覆盖**：
+> 1. 先删除 EFI 分区中的旧版 `.kext`；
+> 2. **清空废纸篓**；
+> 3. 再将新版 `.kext` 复制进去。
+>
+> 直接覆盖可能导致开机 Kernel Panic 或固件加载异常，进而引发网卡硬件死锁。若不慎触发死锁，请先重启进入 **Windows** 让系统重新初始化网卡硬件状态，再切回 macOS。
+
+> [!NOTE]
+> **命中 `14c3:7922` 的设备必读**
+> 使用前请先确认网卡的 PCIe `VID:PID`。如果你的网卡命中 **`14c3:7922`**（MediaTek MT7922 / RZ616），由于 macOS 系统自带的 Sunrise 驱动会抢占该设备，**仍需前往原仓库 [MT7922AirLink](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fangus666888%2FMT7922AirLink)**，参考文末说明或其中的 `f*cksunrise.txt` 方法进行规避。
+
+## 核心特性
+
+- **完全原生、零依赖**：独立实现 IO80211 / Skywalk / AWDL 接口，直接接入 macOS 原生 Wi-Fi 菜单与隔空投送，无需 `HeliPort` 等第三方客户端。
+- **独家 RoC 调度**：支持非 149 信道 Wi-Fi 环境下的并发隔空投送，传输不断网且速率可达 20 MB/s 以上；149 信道下同样保持高速稳定。
+- **推荐系统**：建议使用 **macOS 26 及以上版本**，以获得最佳稳定性与性能表现。
+- **高速无线连接（Wi-Fi 6 / 6E / 7）**：原生支持 80 MHz 2SS HE AWDL 高速连接，不阻断常规 Wi-Fi 通信，日常收发与大流量吞吐稳定（部分芯片 160 MHz 常规数据链路持续完善中）。
+- **隔空投送全版本兼容**：
+  - **AirDrop（iOS 18 及传统协议）**：已修复，双向收发正常。
+  - **AirDrop（iOS 27 / QUIC 协议）**：支持双向高速稳定传输。
+- **电源管理**：支持 PCIe ASPM（L1 / L1.1 / L1.2）及空闲动态轮询退避，有效降低待机唤醒与空载功耗。
+
+## 支持的驱动与芯片列表
+
+请根据你的网卡品牌和 PCIe `VID:PID` 选择**唯一对应**的 `.kext`（不要把不同品牌的驱动混在一起加载）：
+
+| 驱动名称 | 适用芯片平台 | 常见型号示例 | 已包含的 PCIe `VID:PID` |
+| --- | --- | --- | --- |
+| **`MT76AirLink.kext`** | MediaTek (MTK) | **MT7922 / RZ616（已实机验证）**、**MT7902（已实机验证）**、MT7921 / RZ608、MT7925 / RZ717、MT7927 / RZ738、MT7662 / MT7612 等 | `14c3:7922`、`17cb:7922`、`14c3:0616`、`0b48:0616`、`14c3:7961`、`14c3:0608`、`14c3:7920`、`14c3:7902`、`14c3:7925`、`14c3:0717`、`14c3:7927`、`14c3:6639`、`14c3:0738`、`14c3:7928`、`14c3:7935`、`14c3:7662`、`14c3:7612`、`14c3:7602`、`14c3:7610`、`14c3:7630`、`14c3:7650` |
+| **`IntelAirLink.kext`** | Intel | AX200、AX201 (CNVi)、AX210、AX211 (CNVi)、BE200 / BE201 等 | `8086:2723`、`8086:02f0`、`8086:06f0`、`8086:43f0`、`8086:a0f0`、`8086:51f0`、`8086:51f1`、`8086:54f0`、`8086:7a70`、`8086:7af0`、`8086:7e40`、`8086:2725`、`8086:272b`、`8086:272c`、`8086:a840`、`8086:7740` |
+| **`RTLAirLink.kext`** | Realtek | RTL8821CE、RTL8822BE / CE、RTL8851BE、RTL8852AE / BE / CE、RTL8922AE 等 | `10ec:d723`、`10ec:8723`、`10ec:c821`、`10ec:c82a`、`10ec:c82b`、`10ec:b822`、`10ec:c822`、`10ec:c82c`、`10ec:b851`、`10ec:8852`、`10ec:a85a`、`10ec:b852`、`10ec:b85b`、`10ec:b520`、`10ec:c852`、`10ec:8922` |
+
+> [!TIP]
+> **实机验证状态与缺失 `VID:PID` 申请说明**
+> - **已实机验证（明确支持）**：目前 **`MT7922` 系列**与 **`MT7902` 系列**均已完成实机验证（Wi-Fi 与双向隔空投送正常工作），属于明确支持的系列。
+> - **缺失 `VID:PID` 可免日志直接申请**：如果你的网卡属于 **`MT7922` 或 `MT7902` 系列**，但其具体的 PCIe `VID:PID` 组合目前缺失或不在项目匹配表内，**可以直接在 Issue 中提供你的 `VID:PID` 申请添加，无需提交任何测试日志（log）**。
+> - **其余芯片系列**：上表其余型号已内置基础匹配表与固件/硬件适配代码，但实机验证进度各不相同；使用中如遇加载失败或适配问题，请在提交 Issue 时附带测试日志以便排查。
+
+## 快速安装指南
+
+1. **查看网卡 PCIe `VID:PID`**
+   - **Windows**：设备管理器 → 网络适配器 → 双击无线网卡 → 详细信息 → 硬件 ID（如 `PCI\VEN_14C3&DEV_7902` 即 `14c3:7902`）。
+   - **macOS**：可使用 Hackintool（PCIe 页面）或终端 `ioreg` 查看无线网卡的 `IOName`（如 `pci14c3,7902`、`pci8086,51f1`）。
+2. **下载并放入 EFI**
+   - 在 [Releases](https://www.google.com/search?q=..%2F..%2Freleases) 下载对应平台的 `.kext`，放入 `EFI/OC/Kexts/`。
+   - **重要**：使用前请先在 OpenCore `config.plist → Kernel → Add` 中**禁用或移除其他同类 Wi-Fi 驱动**（如 `itlwm`、`AirportItlwm`、`ForbiddenItlwm`、旧版 `MT7922AirLink` 等），避免驱动抢占冲突。
+3. **配置 OpenCore 并重启**
+   - 将对应的 `.kext` 添加并启用到 `config.plist → Kernel → Add`，保存后重启即可。
+   - 配套蓝牙驱动（MediaTek 网卡）可配合 [MT7922Bluetooth](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fangus666888%2FMT7922Bluetooth) 使用。
+
+## `14c3:7922` 设备特别说明
+
+由于 macOS 系统自带的 **Sunrise** 驱动会抢占 `14c3:7922` 设备，若你的网卡命中此 ID，请留意以下事项：
+
+1. **默认容错**：本驱动已内置加载容错机制，常规情况下无需额外配置 SSDT 即可正常开机使用。
+2. **睡眠唤醒 Kernel Panic 规避**：如果系统在睡眠唤醒后出现内核崩溃（Kernel Panic），或设备仍被系统自带 Sunrise 驱动抢占，请前往原项目仓库 [https://github.com/angus666888/MT7922AirLink](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fangus666888%2FMT7922AirLink)，按照其中的 **`f*cksunrise.txt`** 说明制作/修改 SSDT，并将其添加到 OpenCore `ACPI → Add` 中加载以完成规避。
+
+## Architecture & References
+
+本项目底层硬件接口、寄存器定义及固件加载流程仅参考或源自开源 Linux 主线生态：
+
+| Component | Source | Notes |
+| --- | --- | --- |
+| **MediaTek Wi-Fi** | `linux/drivers/net/wireless/mediatek/mt76` | 仅参考芯片初始化、固件接口及寄存器定义 |
+| **Intel Wi-Fi** | `linux/drivers/net/wireless/intel/iwlwifi` | 仅参考芯片初始化、固件接口及寄存器定义 |
+| **Realtek Wi-Fi** | `linux/drivers/net/wireless/realtek/rtw88` / `rtw89` | 仅参考芯片初始化、固件接口及寄存器定义 |
+| **Firmware** | `linux-firmware` | 各平台 Wi-Fi 固件均直接基于原版，未作任何修改 |
+
+## Credits
+
+- 本项目早期基础（`MT7922AirLink`）由作者独立开发，后期曾有数日由 **Xelon233** 协助开发（因本人懒得提交代码挂 Contributor，特此说明致谢）。
+- 感谢 Linux 无线子系统与 `mt76` / `iwlwifi` / `rtw88` / `rtw89` / `linux-firmware` 维护者的长期开源贡献。
+
+## License & Legal
+
+Copyright © Angus. All Rights Reserved.
+
+本项目为**闭源免费发布（Closed-Source / Freeware）**，请在使用前仔细阅读并遵守以下条款：
+
+1. **允许使用**：本项目不公开源代码，仅提供编译完成的 `.kext` 驱动文件，免费供个人学习与日常使用。
+2. **禁止反编译与逆向工程**：未经作者本人明确同意，严禁对本驱动（`.kext` 及其内部二进制文件）进行任何形式的反编译、反汇编、逆向工程、二进制修补或代码提取。如有反编译或安全审计等需求，必须事先联系并征得作者同意。
+3. **禁止篡改与未经授权的商业分发**：严禁随意修改驱动包内的任何文件，严禁未经授权用于商业用途或打包冒名二次分发；因擅自修改驱动文件引发的系统崩溃、硬件死锁或其他任何问题，后果自负。
