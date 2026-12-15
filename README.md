@@ -60,7 +60,7 @@
    - **重要**：使用前请先在 OpenCore `config.plist → Kernel → Add` 中**禁用或移除其他同类 Wi-Fi 驱动**（如 `itlwm`、`AirportItlwm`、`ForbiddenItlwm`、旧版 `MT7922AirLink` 等），避免驱动抢占冲突。
 3. **配置 OpenCore 并重启**
    - 将对应的 `.kext` 添加并启用到 `config.plist → Kernel → Add`，保存后重启即可。
-   - 配套蓝牙驱动（MediaTek 网卡）可配合 [MT7922Bluetooth](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fangus666888%2FMT7922Bluetooth) 使用。
+   - 配套蓝牙驱动（MediaTek 网卡）可配合 个人Profile中的蓝牙guide内的制定类型驱动 使用。
 
 ## `14c3:7922` 设备特别说明
 
