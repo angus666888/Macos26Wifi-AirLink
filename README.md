@@ -1,6 +1,6 @@
 # Macos26Wifi-AirLink
 
-面向 **macOS 26 及以上系统 MACOS二十六**的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）独立驱动合集，基于 [MT7922AirLink](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fangus666888%2FMT7922AirLink) 架构演进，目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek** 三大平台无线网卡，并将持续扩展更多 Wi-Fi 芯片支持。
+面向 **macOS 26 及以上系统 MACOS二十六以上**的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）独立驱动合集，基于 [MT7922AirLink](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fangus666888%2FMT7922AirLink) 架构演进，目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek** 三大平台无线网卡，并将持续扩展更多 Wi-Fi 芯片支持。
 
 所有驱动组件均为独立实现，**无需任何第三方框架、用户态守护进程或注入工具**，直接提供原生 macOS Wi-Fi 与隔空投送体验。
 
