@@ -82,7 +82,7 @@
      <img width="1248" height="260" alt="66077afc54924de9ca771beb528e2e4a" src="https://github.com/user-attachments/assets/d3fc3ede-2599-445c-8d4e-015aedfb2f6d" />
 
 
-   | 加载顺序 | `BundlePath` | `MinKernel`（可选） | `MaxKernel`（可选） | 说明 |
+   | 加载顺序 | `BundlePath` | `MinKernel` | `MaxKernel` | 说明 |
    | --- | --- | --- | --- | --- |
    | 1 | `AirLinkCore.kext` | 留空 | 留空 | 必装核心（必须排在最前） |
    | 2 | `AirLinkCore.kext/Contents/PlugIns/AirLinkStack15.kext` | `24.0.0` | `24.99.99` | macOS 15 协议栈插件 |
