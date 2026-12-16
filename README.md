@@ -2,21 +2,24 @@
 
 > [!IMPORTANT]
 > **当前支持版本**
-> - Macos 15，26
+> - macOS 15（Sequoia）
+> - macOS 26（Tahoe）
+> - 现已通过 `AirLinkCore.kext` 原生支持 **macOS 15 / 26 自动切换**，同一份 EFI 即可跨系统启动，无需手动替换驱动版本。
 
-面向 **上述支持系统**的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）独立驱动合集，基于 [MT7922AirLink](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fangus666888%2FMT7922AirLink) 架构演进，目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek** 三大平台无线网卡，并将持续扩展更多 Wi-Fi 芯片支持。
+面向 **上述支持系统** 的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）模块化独立驱动合集，基于 [MT7922AirLink](https://github.com/angus666888/MT7922AirLink) 架构演进。目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek** 三大平台无线网卡，并将持续扩展 Qualcomm（QCN）等更多 Wi-Fi 芯片支持。
 
-所有驱动组件均为独立实现，**无需任何第三方框架、用户态守护进程或注入工具**，直接提供原生 macOS Wi-Fi 与隔空投送体验。
+驱动采用 **核心协议栈（`AirLinkCore`）+ 硬件底层驱动（`MT76` / `Intel` / `RTL`）** 的分层架构，所有组件均为独立实现，**无需任何第三方框架、用户态守护进程或注入工具**，直接提供原生 macOS Wi-Fi 与隔空投送体验。
 
 > [!IMPORTANT]
 > **项目说明与版本提示**
-> - 本项目**暂不开源，免费使用**，请在仓库右侧的 [Releases](https://www.google.com/search?q=..%2F..%2Freleases) 中下载对应芯片的编译版 `.kext` 驱动。
+> - 本项目**暂不开源，免费使用**，请在仓库右侧的 [Releases](https://www.google.com/search?q=..%2F..%2Freleases) 中下载 **`AirLinkCore.kext`** 以及对应网卡品牌的硬件 `.kext` 驱动。
 > - 本项目仍处于持续开发中，最新版本可能包含未知 Bug，且**最新版本的稳定性或性能不一定优于旧版本**，建议根据自己的网卡型号与实际测试效果选择合适版本；如遇问题欢迎通过 Issue 反馈。
+> - 得益于全新分层架构，后续升级协议栈或修复单个硬件驱动时，只需单独替换对应的 `.kext`，无需全部重装。
 > - 本项目底层硬件与固件接口仅参考 Linux 主线内核中的 Wi-Fi 驱动部分，在此向 Linux 开源社区致敬！
 
 > [!WARNING]
 > **更新与替换驱动必读（防死锁 / 防 Panic）**
-> 本驱动内置固件加载逻辑。由于 macOS 下 EFI（FAT32）分区存在缓存机制问题，**替换或升级 `.kext` 时严禁直接覆盖**：
+> 硬件底层驱动内置固件加载逻辑。由于 macOS 下 EFI（FAT32）分区存在缓存机制问题，**替换或升级 `.kext` 时严禁直接覆盖**：
 > 1. 先删除 EFI 分区中的旧版 `.kext`；
 > 2. **清空废纸篓**；
 > 3. 再将新版 `.kext` 复制进去。
@@ -25,11 +28,15 @@
 
 > [!NOTE]
 > **命中 `14c3:7922` 的设备必读**
-> 使用前请先确认网卡的 PCIe `VID:PID`。如果你的网卡命中 **`14c3:7922`**（MediaTek MT7922 / RZ616），由于 macOS 系统自带的 Sunrise 驱动会抢占该设备，**仍需前往原仓库 [MT7922AirLink](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fangus666888%2FMT7922AirLink)**，参考文末说明或其中的 `f*cksunrise.txt` 方法进行规避。
+> 使用前请先确认网卡的 PCIe `VID:PID`。如果你的网卡命中 **`14c3:7922`**（MediaTek MT7922 / RZ616），由于 macOS 系统自带的 Sunrise 驱动会抢占该设备，**仍需前往原仓库 [MT7922AirLink](https://github.com/angus666888/MT7922AirLink)**，参考文末说明或其中的 `f*cksunrise.txt` 方法进行规避。
 
 ## 核心特性
 
-- **完全原生、零依赖**：独立实现 IO80211 / Skywalk / AWDL 接口，直接接入 macOS 原生 Wi-Fi 菜单与隔空投送，无需 `HeliPort` 等第三方客户端。
+- **分层模块化架构（Core + 硬件后端）**：
+  - **`AirLinkCore.kext`（必装核心）**：统一负责 IO80211 / Skywalk / AWDL / RoC 等上层协议栈及多系统版本兼容。
+  - **硬件底层驱动（按品牌单选）**：`MT76AirLink.kext` / `IntelAirLink.kext` / `RTLAirLink.kext` 仅负责各平台 PCIe 总线、DMA 与固件加载，统一接入 `AirLinkCore`，方便独立迭代与快速修复。
+- **macOS 15 / 26 自动切换**：`AirLinkCore.kext` 内嵌 `AirLinkStack15.kext`（Darwin 24）与 `AirLinkStack26.kext`（Darwin 25）插件，按当前启动的 macOS 版本自动匹配加载。
+- **完全原生、零依赖**：直接接入 macOS 原生 Wi-Fi 菜单与隔空投送，无需 `HeliPort` 等第三方客户端。
 - **独家 RoC 调度**：支持非 149 信道 Wi-Fi 环境下的并发隔空投送，传输不断网且速率可达 20 MB/s 以上；149 信道下同样保持高速稳定。
 - **推荐系统**：建议使用 **macOS 26 及以上版本**，以获得最佳稳定性与性能表现。
 - **高速无线连接（Wi-Fi 6 / 6E / 7）**：原生支持 80 MHz 2SS HE AWDL 高速连接，不阻断常规 Wi-Fi 通信，日常收发与大流量吞吐稳定（部分芯片 160 MHz 常规数据链路持续完善中）。
@@ -38,9 +45,17 @@
   - **AirDrop（iOS 27 / QUIC 协议）**：支持双向高速稳定传输。
 - **电源管理**：支持 PCIe ASPM（L1 / L1.1 / L1.2）及空闲动态轮询退避，有效降低待机唤醒与空载功耗。
 
-## 支持的驱动与芯片列表
+## 驱动组件与芯片支持列表
 
-请根据你的网卡品牌和 PCIe `VID:PID` 选择**唯一对应**的 `.kext`（不要把不同品牌的驱动混在一起加载）：
+### 1. 必装核心驱动
+
+| 驱动名称 | 说明 | 备注 |
+| --- | --- | --- |
+| **`AirLinkCore.kext`** | 上层 Wi-Fi / AWDL / RoC 协议栈与总线抽象层 | **所有网卡必装**；内含 `AirLinkStack15.kext`（macOS 15）与 `AirLinkStack26.kext`（macOS 26），自动按系统版本切换 |
+
+### 2. 硬件底层驱动（三选一）
+
+请根据你的网卡品牌和 PCIe `VID:PID` 选择**唯一对应**的硬件 `.kext` 与 `AirLinkCore.kext` 搭配使用（不要把不同品牌的硬件驱动混在一起加载）：
 
 | 驱动名称 | 适用芯片平台 | 常见型号示例 | 已包含的 PCIe `VID:PID` |
 | --- | --- | --- | --- |
@@ -58,27 +73,38 @@
 
 1. **查看网卡 PCIe `VID:PID`**
    - **Windows**：设备管理器 → 网络适配器 → 双击无线网卡 → 详细信息 → 硬件 ID（如 `PCI\VEN_14C3&DEV_7902` 即 `14c3:7902`）。
-   - **macOS**：可使用 Hackintool（PCIe 页面）或终端 `ioreg` 查看无线网卡的 `IOName`（如 `pci14c3,7902`、`pci8086,51f1`）。
+   - **macOS**：可使用 Hackintool（PCIe 页面）或终端 `ioreg` 查看无线网卡的 `IOName`（如 `pci14c3,7902`、`pci8086,2725`）。
 2. **下载并放入 EFI**
-   - 在 [Releases](https://www.google.com/search?q=..%2F..%2Freleases) 下载对应平台的 `.kext`，放入 `EFI/OC/Kexts/`。
-   - **重要**：使用前请先在 OpenCore `config.plist → Kernel → Add` 中**禁用或移除其他同类 Wi-Fi 驱动**（如 `itlwm`、`AirportItlwm`、`ForbiddenItlwm`、旧版 `MT7922AirLink` 等），避免驱动抢占冲突。
-3. **配置 OpenCore 并重启**
-   - 将对应的 `.kext` 添加并启用到 `config.plist → Kernel → Add`，保存后重启即可。
-   - 配套蓝牙驱动（MediaTek 网卡）可配合 个人Profile中的蓝牙guide内的制定类型驱动 使用。
+   - 在 [Releases](https://www.google.com/search?q=..%2F..%2Freleases) 下载 **`AirLinkCore.kext`** 以及对应你网卡品牌的硬件 `.kext`（如 `MT76AirLink.kext`），一并放入 `EFI/OC/Kexts/`。
+   - **重要**：使用前请先在 OpenCore `config.plist → Kernel → Add` 中**禁用或移除其他同类 Wi-Fi 驱动**（如 `itlwm`、`AirportItlwm`、`ForbiddenItlwm`、旧版独立 `MT7922AirLink` 等），避免驱动抢占冲突。
+3. **配置 OpenCore（`Kernel → Add` 顺序与 PlugIns）**
+   - **`AirLinkCore.kext` 内部包含 PlugIns，必须把主 kext、PlugIns 和硬件驱动一起加入 `Kernel → Add`**（使用 OpenCore Configurator / ProperTree 的快照功能会自动扫入），并确保 **`AirLinkCore.kext` 位于最前面**：
+
+   | 加载顺序 | `BundlePath` | `MinKernel`（可选） | `MaxKernel`（可选） | 说明 |
+   | --- | --- | --- | --- | --- |
+   | 1 | `AirLinkCore.kext` | 留空 | 留空 | 必装核心（必须排在最前） |
+   | 2 | `AirLinkCore.kext/Contents/PlugIns/AirLinkStack15.kext` | `24.0.0` | `24.99.99` | macOS 15 协议栈插件 |
+   | 3 | `AirLinkCore.kext/Contents/PlugIns/AirLinkStack26.kext` | `25.0.0` | 留空 | macOS 26 协议栈插件 |
+   | 4 | `MT76AirLink.kext`（或 `IntelAirLink.kext` / `RTLAirLink.kext`） | 留空 | 留空 | 对应网卡的硬件驱动（三选一） |
+
+   - `MinKernel` / `MaxKernel` 即使留空，系统也会根据内核依赖自动选择对应的 Stack 插件；填上可让 OpenCore 在启动阶段直接跳过不匹配的插件。
+   - 保存 `config.plist` 后重启即可生效。
+   - 配套蓝牙驱动（MediaTek 网卡）可配合个人 Profile 中的蓝牙 guide 内的指定类型驱动使用。
 
 ## `14c3:7922` 设备特别说明
 
 由于 macOS 系统自带的 **Sunrise** 驱动会抢占 `14c3:7922` 设备，若你的网卡命中此 ID，请留意以下事项：
 
 1. **默认容错**：本驱动已内置加载容错机制，常规情况下无需额外配置 SSDT 即可正常开机使用。
-2. **睡眠唤醒 Kernel Panic 规避**：如果系统在睡眠唤醒后出现内核崩溃（Kernel Panic），或设备仍被系统自带 Sunrise 驱动抢占，请前往原项目仓库 [https://github.com/angus666888/MT7922AirLink](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fangus666888%2FMT7922AirLink)，按照其中的 **`f*cksunrise.txt`** 说明制作/修改 SSDT，并将其添加到 OpenCore `ACPI → Add` 中加载以完成规避。
+2. **睡眠唤醒 Kernel Panic 规避**：如果系统在睡眠唤醒后出现内核崩溃（Kernel Panic），或设备仍被系统自带 Sunrise 驱动抢占，请前往原项目仓库 [https://github.com/angus666888/MT7922AirLink](https://github.com/angus666888/MT7922AirLink)，按照其中的 **`f*cksunrise.txt`** 说明制作/修改 SSDT，并将其添加到 OpenCore `ACPI → Add` 中加载以完成规避。
 
 ## Architecture & References
 
-本项目底层硬件接口、寄存器定义及固件加载流程仅参考或源自开源 Linux 主线生态：
+本项目采用 `AirLinkCore`（上层协议栈 + 总线抽象 + OS15/26 自动切换）与独立硬件后端（`MT76` / `Intel` / `RTL`）解耦架构；底层硬件接口、寄存器定义及固件加载流程仅参考或源自开源 Linux 主线生态：
 
 | Component | Source | Notes |
 | --- | --- | --- |
+| **AirLinkCore** | 独立实现 | 统一承载 IO80211 / Skywalk / AWDL / RoC 协议栈与 macOS 15 / 26 自动切换 |
 | **MediaTek Wi-Fi** | `linux/drivers/net/wireless/mediatek/mt76` | 仅参考芯片初始化、固件接口及寄存器定义 |
 | **Intel Wi-Fi** | `linux/drivers/net/wireless/intel/iwlwifi` | 仅参考芯片初始化、固件接口及寄存器定义 |
 | **Realtek Wi-Fi** | `linux/drivers/net/wireless/realtek/rtw88` / `rtw89` | 仅参考芯片初始化、固件接口及寄存器定义 |
@@ -98,3 +124,4 @@ Copyright © Angus. All Rights Reserved.
 1. **允许使用**：本项目不公开源代码，仅提供编译完成的 `.kext` 驱动文件，免费供个人学习与日常使用。
 2. **禁止反编译与逆向工程**：未经作者本人明确同意，严禁对本驱动（`.kext` 及其内部二进制文件）进行任何形式的反编译、反汇编、逆向工程、二进制修补或代码提取。如有反编译或安全审计等需求，必须事先联系并征得作者同意。
 3. **禁止篡改与未经授权的商业分发**：严禁随意修改驱动包内的任何文件，严禁未经授权用于商业用途或打包冒名二次分发；因擅自修改驱动文件引发的系统崩溃、硬件死锁或其他任何问题，后果自负。
+
