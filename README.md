@@ -79,6 +79,8 @@
    - **重要**：使用前请先在 OpenCore `config.plist → Kernel → Add` 中**禁用或移除其他同类 Wi-Fi 驱动**（如 `itlwm`、`AirportItlwm`、`ForbiddenItlwm`、旧版独立 `MT7922AirLink` 等），避免驱动抢占冲突。
 3. **配置 OpenCore（`Kernel → Add` 顺序与 PlugIns）**
    - **`AirLinkCore.kext` 内部包含 PlugIns，必须把主 kext、PlugIns 和硬件驱动一起加入 `Kernel → Add`**（使用 OpenCore Configurator / ProperTree 的快照功能会自动扫入），并确保 **`AirLinkCore.kext` 位于最前面**：
+     <img width="1248" height="260" alt="66077afc54924de9ca771beb528e2e4a" src="https://github.com/user-attachments/assets/d3fc3ede-2599-445c-8d4e-015aedfb2f6d" />
+
 
    | 加载顺序 | `BundlePath` | `MinKernel`（可选） | `MaxKernel`（可选） | 说明 |
    | --- | --- | --- | --- | --- |
