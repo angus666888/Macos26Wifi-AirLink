@@ -86,7 +86,7 @@
    | --- | --- | --- | --- | --- |
    | 1 | `AirLinkCore.kext` | 留空 | 留空 | 必装核心（必须排在最前） |
    | 2 | `AirLinkCore.kext/Contents/PlugIns/AirLinkStack15.kext` | `24.0.0` | `24.99.99` | macOS 15 协议栈插件 |
-   | 3 | `AirLinkCore.kext/Contents/PlugIns/AirLinkStack26.kext` | `25.0.0` | 留空 | macOS 26 协议栈插件 |
+   | 3 | `AirLinkCore.kext/Contents/PlugIns/AirLinkStack26.kext` | `25.0.0` | 留空或`25.99.99` | macOS 26 协议栈插件 |
    | 4 | `MT76AirLink.kext`（或 `IntelAirLink.kext` / `RTLAirLink.kext`） | 留空 | 留空 | 对应网卡的硬件驱动（三选一） |
 
    - `MinKernel` / `MaxKernel` 即使留空，系统也会根据内核依赖自动选择对应的 Stack 插件；填上可让 OpenCore 在启动阶段直接跳过不匹配的插件。
