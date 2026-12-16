@@ -1,4 +1,4 @@
-# Macos26Wifi-AirLink
+# MacosWifi-AirLink
 
 > [!IMPORTANT]
 > **当前支持版本**
