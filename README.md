@@ -2,7 +2,7 @@
 
 > [!IMPORTANT]
 > **当前支持版本**
-> - macOS 15（Sequoia）
+> - macOS 15（Sequoia）(已测试)
 > - macOS 26（Tahoe）(稳定)
 > - 现已通过 `AirLinkCore.kext` 原生支持 **macOS 15 / 26 自动切换**，同一份 EFI 即可跨系统启动，无需手动替换驱动版本。
 
