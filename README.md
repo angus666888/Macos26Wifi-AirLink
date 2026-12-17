@@ -47,7 +47,7 @@
   - **`AirLinkCore.kext`（必装核心）**：统一负责 IO80211 / Skywalk / AWDL / RoC 等上层协议栈及多系统版本兼容。
   - **硬件底层驱动（按品牌单选）**：`MT76AirLink.kext` / `IntelAirLink.kext` / `RTLAirLink.kext` 仅负责各平台 PCIe 总线、DMA 与固件加载，统一接入 `AirLinkCore`，方便独立迭代与快速修复。
 - **macOS 15 / 26 自动切换**：`AirLinkCore.kext` 内嵌 `AirLinkStack15.kext`（Darwin 24）与 `AirLinkStack26.kext`（Darwin 25）插件，按当前启动的 macOS 版本自动匹配加载。
-- **完全原生、零依赖**：直接接入 macOS 原生 Wi-Fi 菜单与隔空投送，无需 `HeliPort` 等第三方客户端。
+- **完全原生、零依赖**：直接接入 macOS 原生 Wi-Fi 菜单与隔空投送，无需任何第三方客户端。
 - **独家 RoC 调度**：支持非 149 信道 Wi-Fi 环境下的并发隔空投送，传输不断网且速率可达 20 MB/s 以上；149 信道下同样保持高速稳定。
 - **推荐系统**：建议使用 **macOS 26 及以上版本**，以获得最佳稳定性与性能表现。
 - **高速无线连接（Wi-Fi 6 / 6E / 7）**：原生支持 80 MHz 2SS HE AWDL 高速连接，不阻断常规 Wi-Fi 通信，日常收发与大流量吞吐稳定（部分芯片 160 MHz 常规数据链路持续完善中）。
