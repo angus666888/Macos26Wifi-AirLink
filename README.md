@@ -6,7 +6,7 @@
 > - macOS 26（Tahoe）(稳定)
 > - 现已通过 `AirLinkCore.kext` 原生支持 **macOS 15 / 26 自动切换**，同一份 EFI 即可跨系统启动，无需手动替换驱动版本。
 
-面向 **上述支持系统** 的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）模块化独立驱动合集，基于 [MT7922AirLink](https://github.com/angus666888/MT7922AirLink) 架构演进。目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek** 三大平台无线网卡，并将持续扩展 Qualcomm（QCN）等更多 Wi-Fi 芯片支持。
+面向 **上述支持系统** 的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）模块化独立驱动合集，基于 [MT7922AirLink](https://github.com/angus666888/MT7922AirLink) 架构演进。目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek（未测试）** 三大平台无线网卡，并将持续扩展 Qualcomm（QCN）等更多 Wi-Fi 芯片支持。
 
 驱动采用 **核心协议栈（`AirLinkCore`）+ 硬件底层驱动（`MT76` / `Intel` / `RTL`）** 的分层架构，所有组件均为独立实现，**无需任何第三方框架、用户态守护进程或注入工具**，直接提供原生 macOS Wi-Fi 与隔空投送体验。
 
